@@ -1,0 +1,97 @@
+import * as THREE from "three";
+import { WebGPURenderer } from "three/webgpu";
+
+export default class Renderer {
+  private canvas: HTMLCanvasElement;
+  private renderer: WebGPURenderer;
+  private scene: THREE.Scene | null;
+  private camera: THREE.PerspectiveCamera | null;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+
+    this.renderer = new WebGPURenderer({ canvas });
+    this.renderer.setSize(width, height);
+
+    const scene = new THREE.Scene();
+    this.scene = scene;
+
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000,
+    );
+    this.camera = camera;
+
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    const cube = new THREE.Mesh(geometry, material);
+    scene.add(cube);
+
+    camera.position.z = 5;
+
+    this.renderer.setAnimationLoop(this.animate.bind(this));
+  }
+
+  private resizeRendererToDisplaySize() {
+    const canvas = this.renderer.domElement;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const needResize = canvas.width !== width || canvas.height !== height;
+    if (needResize) {
+      this.renderer.setSize(width, height, false);
+    }
+    return needResize;
+  }
+
+  private animate(time: number) {
+    if (!this.scene || !this.camera) {
+      return;
+    }
+
+    const cube = this.scene.children.find(
+      (child): child is THREE.Mesh => child instanceof THREE.Mesh,
+    );
+
+    if (cube) {
+      cube.rotation.x = time / 2000;
+      cube.rotation.y = time / 1000;
+    }
+
+    if (this.resizeRendererToDisplaySize()) {
+      const canvas = this.renderer.domElement;
+      this.camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      this.camera.updateProjectionMatrix();
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  getCanvas(): HTMLCanvasElement {
+    return this.canvas;
+  }
+
+  getRenderer(): WebGPURenderer {
+    return this.renderer;
+  }
+
+  getScene(): THREE.Scene | null {
+    return this.scene;
+  }
+
+  setScene(scene: THREE.Scene | null): void {
+    this.scene = scene;
+  }
+
+  getCamera(): THREE.PerspectiveCamera | null {
+    return this.camera;
+  }
+
+  setCamera(camera: THREE.PerspectiveCamera | null): void {
+    this.camera = camera;
+  }
+}
