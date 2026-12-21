@@ -5,10 +5,17 @@
   "module": "src/index.ts",
   "type": "module",
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check",
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@eslint/js": "^10",
+    "eslint": "^10",
+    "globals": "^17",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8"
   },
   "peerDependencies": {
     "typescript": "^7"
