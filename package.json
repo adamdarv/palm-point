@@ -1,0 +1,19 @@
+{
+  "name": "palm-point",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}
