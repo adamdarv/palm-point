@@ -124,3 +124,29 @@ body {
   z-index: 0;
   background: #fff;
 }
+
+#debug-stats-container {
+  position: relative;
+}
+
+#debug-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 21;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+}
+
+#debug-overlay > div {
+  font-size: 1rem;
+  font-family: monospace;
+  background: rgb(0, 0, 0, 0.5);
+  color: white;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  width: fit-content;
+}

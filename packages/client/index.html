@@ -9,6 +9,16 @@
   <body>
     <div id="root"></div>
     <canvas id="game-canvas"></canvas>
+    <div class="absolute bottom-0 left-0 z-20">
+      <div id="debug-stats-container"></div>
+    </div>
+    <div id="debug-overlay">
+      <div id="debug-fps">FPS: 30</div>
+      <div id="debug-camera">Camera Position: 0,0,0</div>
+      <div id="debug-objects-rendered">Objects Rendered: 300</div>
+      <div id="debug-collision-objects">Collision Objects: 50</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/game-init.ts"></script>
   </body>
 </html>

@@ -1,14 +1,22 @@
+import { EventHandler, type Listener } from "@palm-point/core";
 import type Client from "../client";
 import * as THREE from "three";
 // import { WebGPURenderer } from "three/webgpu"; // Not fully supported on Linux, keep as WebGL for now
 
 export default class RenderService {
+  private animateEventHandler: EventHandler<void>;
+  private animateStartEventHandler: EventHandler<void>;
+  private animateEndEventHandler: EventHandler<void>;
+
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene | null;
   private camera: THREE.PerspectiveCamera | null;
 
   constructor(client: Client, canvas: HTMLCanvasElement) {
+    this.animateEventHandler = new EventHandler<void>();
+    this.animateStartEventHandler = new EventHandler<void>();
+    this.animateEndEventHandler = new EventHandler<void>();
     this.canvas = canvas;
 
     client.onLoaded(() => {
@@ -57,6 +65,8 @@ export default class RenderService {
       return;
     }
 
+    this.animateStartEventHandler.fire();
+
     const cube = this.scene.children.find(
       (child): child is THREE.Mesh => child instanceof THREE.Mesh,
     );
@@ -73,6 +83,29 @@ export default class RenderService {
     }
 
     this.renderer.render(this.scene, this.camera);
+    this.animateEventHandler.fire();
+    this.animateEndEventHandler.fire();
+  }
+
+  onAnimate(listener: Listener<void>) {
+    this.animateEventHandler.addListener(listener);
+    return {
+      disconnect: () => this.animateEventHandler.removeListener(listener),
+    };
+  }
+
+  onAnimateStart(listener: Listener<void>) {
+    this.animateStartEventHandler.addListener(listener);
+    return {
+      disconnect: () => this.animateStartEventHandler.removeListener(listener),
+    };
+  }
+
+  onAnimateEnd(listener: Listener<void>) {
+    this.animateEndEventHandler.addListener(listener);
+    return {
+      disconnect: () => this.animateEndEventHandler.removeListener(listener),
+    };
   }
 
   getCanvas(): HTMLCanvasElement {
