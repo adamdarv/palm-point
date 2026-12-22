@@ -1,6 +1,6 @@
-const Client = (await import("./game/client.ts")).default;
+const { startGame } = await import("./game/game.ts");
 
 const canvas = document.getElementById("game-canvas") as HTMLCanvasElement;
-const client = new Client(canvas);
+const state = startGame(canvas);
 
-console.log(client);
+console.log(state);
