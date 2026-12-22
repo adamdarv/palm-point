@@ -37,7 +37,8 @@ export default class RenderService {
     const cube = new THREE.Mesh(geometry, material);
     scene.add(cube);
 
-    camera.position.z = 5;
+    camera.position.set(0, 4, 12);
+    camera.lookAt(0, 0, 0);
   }
 
   private resizeRendererToDisplaySize() {

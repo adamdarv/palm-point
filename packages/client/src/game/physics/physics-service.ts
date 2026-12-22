@@ -1,13 +1,18 @@
 import type { World } from "@dimforge/rapier3d";
 import { RapierHelper } from "three/addons/helpers/RapierHelper.js";
 import type Client from "../client";
+import { EventHandler, type Listener } from "@palm-point/core";
 
 const RAPIER = await import("@dimforge/rapier3d");
 
 export default class PhysicsService {
+  private animateEventHandler: EventHandler<void>;
+
   private world: World;
 
   constructor(client: Client) {
+    this.animateEventHandler = new EventHandler<void>();
+
     client.onLoaded(() => {
       this.animate();
     });
@@ -22,7 +27,7 @@ export default class PhysicsService {
     // Create a dynamic rigid-body.
     const rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(
       0.0,
-      -2.0,
+      3.0,
       0.0,
     );
     const rigidBody = this.world.createRigidBody(rigidBodyDesc);
@@ -34,8 +39,16 @@ export default class PhysicsService {
 
   private animate() {
     this.world.step();
+    this.animateEventHandler.fire();
 
     setTimeout(this.animate.bind(this), 16);
+  }
+
+  onAnimate(listener: Listener<void>) {
+    this.animateEventHandler.addListener(listener);
+    return {
+      disconnect: () => this.animateEventHandler.removeListener(listener),
+    };
   }
 
   getRapierHelper() {
