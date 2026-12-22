@@ -1,10 +1,10 @@
 import type Client from "../client";
 import * as THREE from "three";
-import { WebGPURenderer } from "three/webgpu";
+// import { WebGPURenderer } from "three/webgpu"; // Not fully supported on Linux, keep as WebGL for now
 
 export default class RenderService {
   private canvas: HTMLCanvasElement;
-  private renderer: WebGPURenderer;
+  private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene | null;
   private camera: THREE.PerspectiveCamera | null;
 
@@ -18,7 +18,7 @@ export default class RenderService {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
 
-    this.renderer = new WebGPURenderer({ canvas });
+    this.renderer = new THREE.WebGLRenderer({ canvas });
     this.renderer.setSize(width, height);
 
     const scene = new THREE.Scene();
@@ -79,7 +79,7 @@ export default class RenderService {
     return this.canvas;
   }
 
-  getRenderer(): WebGPURenderer {
+  getRenderer(): THREE.WebGLRenderer {
     return this.renderer;
   }
 
