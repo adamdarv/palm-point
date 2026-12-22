@@ -16,19 +16,19 @@ export default class PhysicsService {
     this.world = new RAPIER.World(gravity);
 
     // Create the ground
-    let groundColliderDesc = RAPIER.ColliderDesc.cuboid(10.0, 0.1, 10.0);
+    const groundColliderDesc = RAPIER.ColliderDesc.cuboid(10.0, 0.1, 10.0);
     this.world.createCollider(groundColliderDesc);
 
     // Create a dynamic rigid-body.
-    let rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(
+    const rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(
       0.0,
       -2.0,
       0.0,
     );
-    let rigidBody = this.world.createRigidBody(rigidBodyDesc);
+    const rigidBody = this.world.createRigidBody(rigidBodyDesc);
 
     // Create a cuboid collider attached to the dynamic rigidBody.
-    let colliderDesc = RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5);
+    const colliderDesc = RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5);
     this.world.createCollider(colliderDesc, rigidBody);
   }
 
