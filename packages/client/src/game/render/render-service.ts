@@ -1,14 +1,19 @@
+import type Client from "../client";
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";
 
-export default class Renderer {
+export default class RenderService {
   private canvas: HTMLCanvasElement;
   private renderer: WebGPURenderer;
   private scene: THREE.Scene | null;
   private camera: THREE.PerspectiveCamera | null;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(client: Client, canvas: HTMLCanvasElement) {
     this.canvas = canvas;
+
+    client.onLoaded(() => {
+      this.renderer.setAnimationLoop(this.animate.bind(this));
+    });
 
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -33,8 +38,6 @@ export default class Renderer {
     scene.add(cube);
 
     camera.position.z = 5;
-
-    this.renderer.setAnimationLoop(this.animate.bind(this));
   }
 
   private resizeRendererToDisplaySize() {
