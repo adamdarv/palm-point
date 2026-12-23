@@ -13,10 +13,10 @@ export interface GameState {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  meshes: THREE.Mesh[];
+  meshes: (THREE.Mesh | null)[];
 
   world: World;
-  bodies: RigidBody[];
+  bodies: (RigidBody | null)[];
   physicsAccumulator: number;
   lastFrameTime: number | null;
 
@@ -79,39 +79,25 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     },
   };
 
-  spawnBox(state, { x: 0, y: 3, z: 0 }, { x: 0.5, y: 0.5, z: 0.5 });
-
   return state;
 }
 
-// Bodies and meshes are index-aligned so systems can iterate them in lockstep
-export function spawnBox(
+export function createObject(
   state: GameState,
   position: { x: number; y: number; z: number },
-  halfExtents: { x: number; y: number; z: number },
-) {
-  const body = state.world.createRigidBody(
-    RAPIER.RigidBodyDesc.dynamic().setTranslation(
-      position.x,
-      position.y,
-      position.z,
-    ),
-  );
-  state.world.createCollider(
-    RAPIER.ColliderDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z),
-    body,
-  );
+  mesh: THREE.Mesh | null,
+  rigidBody: RigidBody | null,
+): void {
+  if (!mesh && !rigidBody) {
+    console.warn("Attempted to create object with no mesh and no rigid body");
+    return;
+  }
 
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      halfExtents.x * 2,
-      halfExtents.y * 2,
-      halfExtents.z * 2,
-    ),
-    new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
-  );
-  state.scene.add(mesh);
+  mesh?.position.set(position.x, position.y, position.z);
+  rigidBody?.setTranslation(position, false);
 
-  state.bodies.push(body);
+  if (mesh) state.scene.add(mesh);
+
   state.meshes.push(mesh);
+  state.bodies.push(rigidBody);
 }
