@@ -30,6 +30,20 @@ export interface GameState {
     stats: Stats;
     helper: RapierHelper | null;
   };
+
+  controls: {
+    "movement.left": number;
+    "movement.right": number;
+    "movement.forwards": number;
+    "movement.backwards": number;
+    "movement.up": number;
+    "movement.down": number;
+    "movement.sprint": boolean;
+    "action.primary": boolean;
+    "action.secondary": boolean;
+    "action.focus": boolean;
+    interact: boolean;
+  };
 }
 
 export type RigidBody = ReturnType<World["createRigidBody"]>;
@@ -83,6 +97,19 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
       lastFrameTime: 0,
       stats: new Stats(),
       helper: null,
+    },
+    controls: {
+      "movement.left": 0,
+      "movement.right": 0,
+      "movement.forwards": 0,
+      "movement.backwards": 0,
+      "movement.up": 0,
+      "movement.down": 0,
+      "movement.sprint": false,
+      "action.primary": false,
+      "action.secondary": false,
+      "action.focus": false,
+      interact: false,
     },
   };
 

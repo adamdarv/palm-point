@@ -66,7 +66,7 @@ export function createTerrainSlice(): TerrainSlice {
   return { mesh, originX: null, originZ: null };
 }
 
-// Re-centres the slice on the camera's x/z, clamped to the heightmap bounds.
+// Re-centres the slice on the camera's x/z.
 // The heightmap's centre sample sits at world x: 0, z: 0, with 1 m spacing.
 export function updateTerrainSlice(
   slice: TerrainSlice,
@@ -78,16 +78,8 @@ export function updateTerrainSlice(
   const centreX = Math.floor(heightmap.width / 2);
   const centreZ = Math.floor(heightmap.height / 2);
 
-  const originX = THREE.MathUtils.clamp(
-    Math.round(cameraX) + centreX - n / 2,
-    0,
-    heightmap.width - n,
-  );
-  const originZ = THREE.MathUtils.clamp(
-    Math.round(cameraZ) + centreZ - n / 2,
-    0,
-    heightmap.height - n,
-  );
+  const originX = Math.round(cameraX) + centreX - n / 2;
+  const originZ = Math.round(cameraZ) + centreZ - n / 2;
 
   if (originX === slice.originX && originZ === slice.originZ) return;
   slice.originX = originX;
@@ -99,12 +91,13 @@ export function updateTerrainSlice(
     for (let x = 0; x < n; x++) {
       const hx = originX + x;
       const hz = originZ + z;
-      positions.setXYZ(
-        z * n + x,
-        hx - centreX,
-        heightmap.data[hz * heightmap.width + hx]!,
-        hz - centreZ,
-      );
+
+      let height = 0;
+      if (hx >= 0 && hx < heightmap.width && hz >= 0 && hz < heightmap.height) {
+        height = heightmap.data[hz * heightmap.width + hx]!;
+      }
+
+      positions.setXYZ(z * n + x, hx - centreX, height, hz - centreZ);
     }
   }
   positions.needsUpdate = true;

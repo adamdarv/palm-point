@@ -1,4 +1,5 @@
 import { createGameState, type System } from "./state";
+import { initControls } from "./controls";
 import {
   debugSystem,
   installDebugToggle,
@@ -11,11 +12,13 @@ import { syncTransformsSystem } from "./systems/sync-transforms";
 import { terrainSystem } from "./systems/terrain";
 import { createTerrainSlice, loadHeightmap } from "./terrain";
 import terrainUrl from "../assets/terrain_render_1.png";
+import { cameraSystem } from "./systems/camera";
 
 // Execution order is explicit: this list is the frame.
 const systems: System[] = [
   statsBeginSystem,
   physicsSystem,
+  cameraSystem,
   syncTransformsSystem,
   terrainSystem,
   debugSystem,
@@ -30,6 +33,7 @@ export async function startGame(canvas: HTMLCanvasElement) {
   state.scene.add(slice.mesh);
   state.terrain = { heightmap, slice };
   installDebugToggle(state);
+  initControls(state);
 
   state.renderer.setAnimationLoop((time) => {
     for (let i = 0; i < systems.length; i++) systems[i]!(state, time);
