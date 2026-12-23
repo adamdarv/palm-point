@@ -10,7 +10,12 @@ import { physicsSystem } from "./systems/physics";
 import { renderSystem } from "./systems/render";
 import { syncTransformsSystem } from "./systems/sync-transforms";
 import { terrainSystem } from "./systems/terrain";
-import { createTerrainSlice, loadHeightmap } from "./terrain";
+import {
+  createTerrainSlice,
+  loadHeightmap,
+  TERRAIN_LOD_COUNT,
+  type TerrainSlice,
+} from "./terrain";
 import terrainUrl from "../assets/terrain_render_1.png";
 import { cameraSystem } from "./systems/camera";
 
@@ -28,15 +33,25 @@ const systems: System[] = [
 
 export async function startGame(canvas: HTMLCanvasElement) {
   const state = createGameState(canvas);
+
   const heightmap = await loadHeightmap(terrainUrl);
-  const slice = createTerrainSlice();
-  state.scene.add(slice.mesh);
-  state.terrain = { heightmap, slice };
+  const slices: TerrainSlice[] = [];
+  for (let i = 0; i < TERRAIN_LOD_COUNT; i++) {
+    const slice = createTerrainSlice(i);
+    state.scene.add(slice.mesh);
+    slices.push(slice);
+  }
+  state.terrain = { heightmap, slices };
+
   installDebugToggle(state);
   initControls(state);
 
+  let lastFrameTime = 0;
+
   state.renderer.setAnimationLoop((time) => {
-    for (let i = 0; i < systems.length; i++) systems[i]!(state, time);
+    const delta = time - lastFrameTime;
+    for (let i = 0; i < systems.length; i++) systems[i]!(state, time, delta);
+    lastFrameTime = time;
   });
 
   return state;

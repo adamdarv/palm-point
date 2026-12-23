@@ -2,8 +2,8 @@ import { decode } from "fast-png";
 import * as THREE from "three";
 
 export const TERRAIN_SLICE_SIZE = 128;
-// World height in metres of a fully white (max value) heightmap sample.
-export const TERRAIN_MAX_HEIGHT = 100;
+export const TERRAIN_MAX_HEIGHT = 512;
+export const TERRAIN_LOD_COUNT = 6;
 
 export interface Heightmap {
   width: number;
@@ -17,6 +17,15 @@ export interface TerrainSlice {
   // Heightmap indices of the slice's first sample, or null before first update.
   originX: number | null;
   originZ: number | null;
+  // Heightmap samples between adjacent vertices (2^lod).
+  step: number;
+  // 1 for vertices that aren't rendered (covered by a finer LOD). Fixed for
+  // the slice's lifetime: depends only on local grid position and step.
+  skipped: Uint8Array;
+  // Amount subtracted from height in the transition ring around skipped
+  // vertices, indexed the same way as `skipped`. Also fixed for the slice's
+  // lifetime.
+  heightAdjust: Float32Array;
 }
 
 export async function loadHeightmap(url: string): Promise<Heightmap> {
@@ -36,7 +45,38 @@ export async function loadHeightmap(url: string): Promise<Heightmap> {
   return { width: png.width, height: png.height, data };
 }
 
-export function createTerrainSlice(): TerrainSlice {
+// Check which vertices can be skipped, and which need to be sunk for blending between LODs
+function computeSkipAndHeightAdjust(step: number): {
+  skipped: Uint8Array;
+  heightAdjust: Float32Array;
+} {
+  const n = TERRAIN_SLICE_SIZE;
+  const skipped = new Uint8Array(n * n);
+  const heightAdjust = new Float32Array(n * n);
+  if (step <= 1) return { skipped, heightAdjust };
+
+  const middle = n / 2;
+  const maxDist = middle / 2;
+  const ringWidth = 4;
+  for (let z = 0; z < n; z++) {
+    for (let x = 0; x < n; x++) {
+      const distance = Math.sqrt((x - middle) ** 2 + (z - middle) ** 2);
+      if (distance < maxDist - ringWidth) {
+        skipped[z * n + x] = 1;
+      } else if (distance < maxDist) {
+        // Taper linearly from full sink at the hole's edge to no sink at the
+        // ring's outer edge, so height is continuous with the unadjusted
+        // terrain just outside. (Previously this jumped straight back to 0
+        // just outside the ring, showing as a trench with a vertical wall.)
+        heightAdjust[z * n + x] = (maxDist - distance) / ringWidth;
+      }
+    }
+  }
+  return { skipped, heightAdjust };
+}
+
+export function createTerrainSlice(lod: number): TerrainSlice {
+  const step = 1 << lod;
   const n = TERRAIN_SLICE_SIZE;
 
   const geometry = new THREE.BufferGeometry();
@@ -45,25 +85,47 @@ export function createTerrainSlice(): TerrainSlice {
     new THREE.BufferAttribute(new Float32Array(n * n * 3), 3),
   );
 
-  const indices: number[] = [];
+  const { skipped, heightAdjust } = computeSkipAndHeightAdjust(step);
+
+  // Drop quads whose corners are all skipped; partially skipped quads stay so
+  // there's no gap along the edge. Fixed for the slice's lifetime, since it
+  // only depends on `skipped` above.
+  const indices = new Uint32Array((n - 1) * (n - 1) * 6);
+  let count = 0;
   for (let z = 0; z < n - 1; z++) {
     for (let x = 0; x < n - 1; x++) {
       const a = z * n + x;
       const b = a + 1;
       const c = a + n;
       const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      if (skipped[a] && skipped[b] && skipped[c] && skipped[d]) continue;
+      indices[count++] = a;
+      indices[count++] = c;
+      indices[count++] = b;
+      indices[count++] = b;
+      indices[count++] = c;
+      indices[count++] = d;
     }
   }
-
-  geometry.setIndex(indices);
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.setDrawRange(0, count);
 
   const mesh = new THREE.Mesh(
     geometry,
-    new THREE.MeshStandardMaterial({ color: 0x4f8a3c, flatShading: false }),
+    new THREE.MeshStandardMaterial({
+      color: 0x4f8a3c,
+      flatShading: false,
+    }),
   );
   mesh.frustumCulled = false;
-  return { mesh, originX: null, originZ: null };
+  return {
+    mesh,
+    originX: null,
+    originZ: null,
+    step,
+    skipped,
+    heightAdjust,
+  };
 }
 
 // Re-centres the slice on the camera's x/z.
@@ -74,33 +136,48 @@ export function updateTerrainSlice(
   cameraX: number,
   cameraZ: number,
 ) {
-  const n = TERRAIN_SLICE_SIZE;
+  const { step } = slice;
+  const span = TERRAIN_SLICE_SIZE * step;
   const centreX = Math.floor(heightmap.width / 2);
   const centreZ = Math.floor(heightmap.height / 2);
 
-  const originX = Math.round(cameraX) + centreX - n / 2;
-  const originZ = Math.round(cameraZ) + centreZ - n / 2;
+  // Snap to the LOD grid so vertices stay on fixed samples as the camera moves (avoid "swimming" artifacts)
+  const originX = Math.round((cameraX + centreX - span / 2) / step) * step;
+  const originZ = Math.round((cameraZ + centreZ - span / 2) / step) * step;
 
   if (originX === slice.originX && originZ === slice.originZ) return;
   slice.originX = originX;
   slice.originZ = originZ;
 
+  const { heightAdjust } = slice;
+  const n = TERRAIN_SLICE_SIZE;
   const geometry = slice.mesh.geometry;
-  const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
+  const positionAttr = geometry.getAttribute(
+    "position",
+  ) as THREE.BufferAttribute;
+  const positions = positionAttr.array as Float32Array;
   for (let z = 0; z < n; z++) {
+    const hz = originZ + z * step;
+    const rowInBounds = hz >= 0 && hz < heightmap.height;
     for (let x = 0; x < n; x++) {
-      const hx = originX + x;
-      const hz = originZ + z;
+      const hx = originX + x * step;
 
       let height = 0;
-      if (hx >= 0 && hx < heightmap.width && hz >= 0 && hz < heightmap.height) {
+      if (rowInBounds && hx >= 0 && hx < heightmap.width) {
         height = heightmap.data[hz * heightmap.width + hx]!;
       }
+      height -= heightAdjust[z * n + x]!;
 
-      positions.setXYZ(z * n + x, hx - centreX, height, hz - centreZ);
+      const i = (z * n + x) * 3;
+      positions[i] = hx - centreX;
+      positions[i + 1] = height;
+      positions[i + 2] = hz - centreZ;
     }
   }
-  positions.needsUpdate = true;
+  positionAttr.needsUpdate = true;
+
   geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
+  // Bounding sphere/box are unused: the mesh has frustumCulled = false and
+  // nothing raycasts against terrain, so skip the recompute entirely.
+  // If this is needed, add geometry.computeBoundingSphere() and geometry.computeBoundingBox() here.
 }

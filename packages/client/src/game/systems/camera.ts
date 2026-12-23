@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import type { GameState, System } from "../state";
 
-const SPEED = 0.5;
+const SPEED = 0.05;
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const up = new THREE.Vector3();
 const move = new THREE.Vector3();
 
-export const cameraSystem: System = (state, time) => {
+export const cameraSystem: System = (state, _, delta) => {
   if (!state.camera) return;
 
   const camera = state.camera;
@@ -24,7 +24,7 @@ export const cameraSystem: System = (state, time) => {
   if (state.controls["movement.down"]) move.sub(up);
 
   if (move.lengthSq() === 0) return;
-  camera.position.addScaledVector(move.normalize(), SPEED * (time / 1000));
+  camera.position.addScaledVector(move.normalize(), SPEED * delta);
 };
 
 export function updateDirection(state: GameState, x: number, y: number) {

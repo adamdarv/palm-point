@@ -3,8 +3,11 @@ import { updateTerrainSlice } from "../terrain";
 
 export const terrainSystem: System = (state) => {
   if (!state.terrain) return;
-  const { heightmap, slice } = state.terrain;
+  const { heightmap, slices } = state.terrain;
   const { x, z } = state.camera.position;
 
-  updateTerrainSlice(slice, heightmap, x, z);
+  for (let i = 0; i < slices.length; i++) {
+    const slice = slices[i];
+    updateTerrainSlice(slice, heightmap, x, z);
+  }
 };

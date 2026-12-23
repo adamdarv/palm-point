@@ -15,7 +15,7 @@ export interface GameState {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   meshes: (THREE.Mesh | null)[];
-  terrain: { heightmap: Heightmap; slice: TerrainSlice } | null;
+  terrain: { heightmap: Heightmap; slices: TerrainSlice[] } | null;
 
   world: World;
   bodies: (RigidBody | null)[];
@@ -25,7 +25,6 @@ export interface GameState {
   debug: {
     enabled: boolean;
     container: HTMLElement;
-    lastFrameTime: number;
     overlay: HTMLElement;
     stats: Stats;
     helper: RapierHelper | null;
@@ -48,7 +47,7 @@ export interface GameState {
 
 export type RigidBody = ReturnType<World["createRigidBody"]>;
 
-export type System = (state: GameState, time: number) => void;
+export type System = (state: GameState, time: number, delta: number) => void;
 
 export function createGameState(canvas: HTMLCanvasElement): GameState {
   const container = document.getElementById("debug-stats-container");
@@ -67,7 +66,7 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     75,
     window.innerWidth / window.innerHeight,
     0.1,
-    1000,
+    10000,
   );
   camera.position.set(0, 150, 50);
   camera.lookAt(0, 20, 0);
@@ -94,7 +93,6 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
       enabled: false,
       container,
       overlay,
-      lastFrameTime: 0,
       stats: new Stats(),
       helper: null,
     },
