@@ -45,8 +45,29 @@ export function installDebugToggle(state: GameState) {
   });
 }
 
-export const debugSystem: System = (state) => {
-  state.debug.helper?.update();
+export const debugSystem: System = (state, time) => {
+  const debug = state.debug;
+  const lastFrameTime = debug.lastFrameTime;
+  debug.lastFrameTime = time;
+
+  if (!debug.enabled) return;
+
+  debug.helper?.update();
+
+  const fpsElem = document.getElementById("debug-fps");
+  const cameraElem = document.getElementById("debug-camera");
+  const objectsRenderedElem = document.getElementById("debug-objects-rendered");
+  const collisionObjectsElem = document.getElementById(
+    "debug-collision-objects",
+  );
+
+  if (!fpsElem || !cameraElem || !objectsRenderedElem || !collisionObjectsElem)
+    return;
+
+  fpsElem.textContent = `${(1 / ((time - lastFrameTime) / 1000)).toFixed(2)} FPS`;
+  cameraElem.textContent = `Camera: ${state.camera.position.x.toFixed(2)}, ${state.camera.position.y.toFixed(2)}, ${state.camera.position.z.toFixed(2)}`;
+  objectsRenderedElem.textContent = `Objects Rendered: ${state.scene.children.length}`;
+  collisionObjectsElem.textContent = `Collision Objects: ${state.world.colliders.len()}`;
 };
 
 export const statsBeginSystem: System = (state) => {

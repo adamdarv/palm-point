@@ -23,6 +23,7 @@ export interface GameState {
   debug: {
     enabled: boolean;
     container: HTMLElement;
+    lastFrameTime: number;
     overlay: HTMLElement;
     stats: Stats;
     helper: RapierHelper | null;
@@ -72,6 +73,7 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
       enabled: false,
       container,
       overlay,
+      lastFrameTime: 0,
       stats: new Stats(),
       helper: null,
     },
