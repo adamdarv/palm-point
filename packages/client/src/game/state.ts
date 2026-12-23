@@ -1,6 +1,7 @@
 import type { World } from "@dimforge/rapier3d";
 import type { RapierHelper } from "three/addons/helpers/RapierHelper.js";
 import * as THREE from "three";
+import type { Heightmap, TerrainSlice } from "./terrain";
 import Stats from "three/examples/jsm/libs/stats.module.js";
 
 export const RAPIER = await import("@dimforge/rapier3d");
@@ -14,6 +15,7 @@ export interface GameState {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   meshes: (THREE.Mesh | null)[];
+  terrain: { heightmap: Heightmap; slice: TerrainSlice } | null;
 
   world: World;
   bodies: (RigidBody | null)[];
@@ -53,11 +55,15 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     0.1,
     1000,
   );
-  camera.position.set(0, 4, 12);
-  camera.lookAt(0, 0, 0);
+  camera.position.set(0, 150, 50);
+  camera.lookAt(0, 20, 0);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2);
+  sun.position.set(50, 100, 30);
+  scene.add(sun);
 
   const world = new RAPIER.World({ x: 0.0, y: -9.81, z: 0.0 });
-  world.createCollider(RAPIER.ColliderDesc.cuboid(10.0, 0.1, 10.0));
 
   const state: GameState = {
     canvas,
@@ -65,6 +71,7 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     scene,
     camera,
     meshes: [],
+    terrain: null,
     world,
     bodies: [],
     physicsAccumulator: 0,
@@ -87,10 +94,11 @@ export function createObject(
   position: { x: number; y: number; z: number },
   mesh: THREE.Mesh | null,
   rigidBody: RigidBody | null,
-): void {
+): number {
   if (!mesh && !rigidBody) {
-    console.warn("Attempted to create object with no mesh and no rigid body");
-    return;
+    throw new Error(
+      "Attempted to create object with no mesh and no rigid body",
+    );
   }
 
   mesh?.position.set(position.x, position.y, position.z);
@@ -99,5 +107,5 @@ export function createObject(
   if (mesh) state.scene.add(mesh);
 
   state.meshes.push(mesh);
-  state.bodies.push(rigidBody);
+  return state.bodies.push(rigidBody) - 1;
 }
