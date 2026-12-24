@@ -19,6 +19,7 @@ export interface GameState {
 
   world: World;
   bodies: (RigidBody | null)[];
+  sun: THREE.DirectionalLight;
   physicsAccumulator: number;
   lastFrameTime: number | null;
 
@@ -27,7 +28,11 @@ export interface GameState {
     container: HTMLElement;
     overlay: HTMLElement;
     stats: Stats;
-    helper: RapierHelper | null;
+    physicsHelper: RapierHelper | null;
+    sunHelper: {
+      update: () => void;
+      group: THREE.Group;
+    } | null;
   };
 
   controls: {
@@ -72,8 +77,9 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
   camera.lookAt(0, 20, 0);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
   const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(50, 100, 30);
+  sun.position.set(50, 50, 30);
   scene.add(sun);
 
   const world = new RAPIER.World({ x: 0.0, y: -9.81, z: 0.0 });
@@ -87,6 +93,7 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     terrain: null,
     world,
     bodies: [],
+    sun,
     physicsAccumulator: 0,
     lastFrameTime: null,
     debug: {
@@ -94,7 +101,8 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
       container,
       overlay,
       stats: new Stats(),
-      helper: null,
+      physicsHelper: null,
+      sunHelper: null,
     },
     controls: {
       "movement.left": 0,
