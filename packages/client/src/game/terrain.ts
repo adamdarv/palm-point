@@ -30,8 +30,8 @@ export interface TerrainSlice {
   heightAdjust: Float32Array;
 }
 
-export async function loadHeightmap(url: string): Promise<Heightmap> {
-  const buffer = await (await fetch(url)).arrayBuffer();
+export async function loadHeightmap(blob: Blob): Promise<Heightmap> {
+  const buffer = await blob.arrayBuffer();
   const png = decode(new Uint8Array(buffer));
   if (png.channels !== 1) {
     throw new Error("Terrain heightmap must be a grayscale PNG");

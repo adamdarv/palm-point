@@ -1,11 +1,9 @@
-import { Button } from "./components/ui/button";
+import { LoadingMenu } from "./menus/loading";
 
-export function App() {
+export default function App() {
   return (
-    <div className="size-full">
-      <Button>Example button</Button>
+    <div className="size-full relative">
+      <LoadingMenu />
     </div>
   );
 }
-
-export default App;
