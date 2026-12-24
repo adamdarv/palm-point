@@ -8,10 +8,10 @@ const KEY_BINDINGS: Record<keyof GameState["controls"], string> = {
   "movement.backwards": "s",
   "movement.up": "e",
   "movement.down": "q",
-  "movement.sprint": "Shift",
-  "action.primary": "Mouse0",
-  "action.secondary": "Mouse1",
-  "action.focus": "Shift",
+  "movement.sprint": "shift",
+  "action.primary": "mouse0",
+  "action.secondary": "mouse1",
+  "action.focus": "shift",
   interact: "e",
 };
 
@@ -25,7 +25,7 @@ export function initControls(state: GameState) {
     for (const action of Object.keys(KEY_BINDINGS) as Array<
       keyof GameState["controls"]
     >) {
-      if (KEY_BINDINGS[action] === event.key) {
+      if (KEY_BINDINGS[action] === event.key.toLowerCase()) {
         if (typeof controls[action] === "number") {
           controls[action] = 1;
         } else if (typeof controls[action] === "boolean") {
@@ -44,7 +44,7 @@ export function initControls(state: GameState) {
     for (const action of Object.keys(KEY_BINDINGS) as Array<
       keyof GameState["controls"]
     >) {
-      if (KEY_BINDINGS[action] === event.key) {
+      if (KEY_BINDINGS[action] === event.key.toLowerCase()) {
         if (typeof controls[action] === "number") {
           controls[action] = 0;
         } else if (typeof controls[action] === "boolean") {
