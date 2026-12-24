@@ -84,6 +84,10 @@ export function createTerrainSlice(lod: number): TerrainSlice {
     "position",
     new THREE.BufferAttribute(new Float32Array(n * n * 3), 3),
   );
+  geometry.setAttribute(
+    "color",
+    new THREE.BufferAttribute(new Float32Array(n * n * 3), 3),
+  );
 
   const { skipped, heightAdjust } = computeSkipAndHeightAdjust(step);
 
@@ -113,7 +117,7 @@ export function createTerrainSlice(lod: number): TerrainSlice {
   const mesh = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({
-      color: 0x4f8a3c,
+      vertexColors: true,
       flatShading: false,
     }),
   );
@@ -152,10 +156,14 @@ export function updateTerrainSlice(
   const { heightAdjust } = slice;
   const n = TERRAIN_SLICE_SIZE;
   const geometry = slice.mesh.geometry;
+
   const positionAttr = geometry.getAttribute(
     "position",
   ) as THREE.BufferAttribute;
+  const colourAttr = geometry.getAttribute("color") as THREE.BufferAttribute;
   const positions = positionAttr.array as Float32Array;
+  const colours = colourAttr.array as Float32Array;
+
   for (let z = 0; z < n; z++) {
     const hz = originZ + z * step;
     const rowInBounds = hz >= 0 && hz < heightmap.height;
@@ -166,15 +174,34 @@ export function updateTerrainSlice(
       if (rowInBounds && hx >= 0 && hx < heightmap.width) {
         height = heightmap.data[hz * heightmap.width + hx]!;
       }
+      const actualHeight = height;
       height -= heightAdjust[z * n + x]!;
 
       const i = (z * n + x) * 3;
       positions[i] = hx - centreX;
       positions[i + 1] = height;
       positions[i + 2] = hz - centreZ;
+
+      const colour = [0.31, 0.78, 0.29];
+
+      if (actualHeight <= 0) {
+        colour[0] = 0.11;
+        colour[1] = 0.64;
+        colour[2] = 0.78;
+      } else if (actualHeight < 5) {
+        colour[0] = 0.86;
+        colour[1] = 0.74;
+        colour[2] = 0.41;
+      }
+
+      const ci = (z * n + x) * 3;
+      colours[ci] = colour[0]; // R
+      colours[ci + 1] = colour[1]; // G
+      colours[ci + 2] = colour[2]; // B
     }
   }
   positionAttr.needsUpdate = true;
+  colourAttr.needsUpdate = true;
 
   geometry.computeVertexNormals();
   // Bounding sphere/box are unused: the mesh has frustumCulled = false and
