@@ -1,4 +1,4 @@
-import type { World } from "@dimforge/rapier3d";
+import type { Collider, World } from "@dimforge/rapier3d";
 import type { RapierHelper } from "three/addons/helpers/RapierHelper.js";
 import * as THREE from "three";
 import type { Heightmap, TerrainSlice } from "./terrain";
@@ -18,6 +18,7 @@ export interface GameState {
   terrain: { heightmap: Heightmap; slices: TerrainSlice[] } | null;
 
   world: World;
+  terrainCollider: Collider | null;
   bodies: (RigidBody | null)[];
   sun: THREE.DirectionalLight;
   physicsAccumulator: number;
@@ -92,6 +93,7 @@ export function createGameState(canvas: HTMLCanvasElement): GameState {
     meshes: [],
     terrain: null,
     world,
+    terrainCollider: null,
     bodies: [],
     sun,
     physicsAccumulator: 0,

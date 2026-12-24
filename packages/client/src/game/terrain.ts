@@ -1,5 +1,7 @@
 import { decode } from "fast-png";
 import * as THREE from "three";
+import { RAPIER } from "./state";
+import type { World } from "@dimforge/rapier3d";
 
 export const TERRAIN_SLICE_SIZE = 128;
 export const TERRAIN_MAX_HEIGHT = 512;
@@ -43,6 +45,51 @@ export async function loadHeightmap(url: string): Promise<Heightmap> {
   }
 
   return { width: png.width, height: png.height, data };
+}
+
+export function createTerrainCollider(
+  world: World,
+  heightmap: Heightmap,
+  step = 1,
+) {
+  const cols = Math.floor((heightmap.width - 1) / step);
+  const rows = Math.floor((heightmap.height - 1) / step);
+
+  const heights = new Float32Array(cols * rows);
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      // Rapier's heightfield expects the heights matrix in column-major order.
+      heights[c * rows + r] =
+        heightmap.data[r * step * heightmap.width + c * step];
+    }
+  }
+
+  const scale = {
+    x: (cols - 1) * step,
+    y: 1,
+    z: (rows - 1) * step,
+  };
+  const desc = RAPIER.ColliderDesc.heightfield(
+    rows - 1,
+    cols - 1,
+    heights,
+    scale,
+  );
+
+  // The heightfield is centred on its own sample grid (sampled from heightmap
+  // index 0), but the rendered terrain centres heightmap index
+  // floor(width/2)/floor(height/2) at world (0, 0) (see updateTerrainSlice).
+  // Translate so both line up; otherwise the collider is offset horizontally
+  // from the mesh, which shows up as a vertical mismatch on sloped ground.
+  const centreX = Math.floor(heightmap.width / 2);
+  const centreZ = Math.floor(heightmap.height / 2);
+  desc.setTranslation(
+    ((cols - 1) * step) / 2 - centreX,
+    0,
+    ((rows - 1) * step) / 2 - centreZ,
+  );
+
+  return world.createCollider(desc);
 }
 
 // Check which vertices can be skipped, and which need to be sunk for blending between LODs

@@ -1,4 +1,5 @@
-import { createGameState, type System } from "./state";
+import { createGameState, RAPIER, type System } from "./state";
+import { createTerrainCollider } from "./terrain";
 import { initControls } from "./controls";
 import {
   debugSystem,
@@ -42,6 +43,15 @@ export async function startGame(canvas: HTMLCanvasElement) {
     slices.push(slice);
   }
   state.terrain = { heightmap, slices };
+
+  const world = state.world;
+  const terrainCollider = createTerrainCollider(world, heightmap, 8);
+  state.terrainCollider = terrainCollider;
+
+  const groundDesc = new RAPIER.ColliderDesc(
+    new RAPIER.HalfSpace({ x: 0.0, y: 1.0, z: 0.0 }),
+  );
+  world.createCollider(groundDesc);
 
   installDebugToggle(state);
   initControls(state);

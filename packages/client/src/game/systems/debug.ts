@@ -54,12 +54,20 @@ export function enableDebug(state: GameState) {
 
   debug.overlay.style.display = "flex";
 
+  const terrainCollider = state.terrainCollider;
+  const filteredWorld = {
+    debugRender: () =>
+      state.world.debugRender(undefined, (c) =>
+        terrainCollider ? c.handle !== terrainCollider.handle : true,
+      ),
+  };
+
   // `RapierHelper`'s types come from `@dimforge/rapier3d-compat` (a dependency of
   // `@types/three`), which is structurally incompatible with the non-compat
   // `@dimforge/rapier3d` `World` we use. The cast is type-only; at runtime
   // `RapierHelper` just calls `world.debugRender()`, which both packages support.
   const physicsHelper = new RapierHelper(
-    state.world as unknown as ConstructorParameters<typeof RapierHelper>[0],
+    filteredWorld as unknown as ConstructorParameters<typeof RapierHelper>[0],
   );
   debug.physicsHelper = physicsHelper;
   state.scene.add(physicsHelper);
