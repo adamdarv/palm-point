@@ -5,11 +5,13 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY packages/client/package.json packages/client/
 COPY packages/core/package.json packages/core/
+COPY packages/client-webserver/package.json packages/client-webserver/
 RUN bun install --frozen-lockfile
 
 COPY packages ./packages
-RUN cd packages/client && bun run build
+RUN bun run client:build
+RUN bun run client-webserver:build
 
-WORKDIR /app/packages/client
-EXPOSE 4173
-CMD ["bun", "run", "preview", "--host", "0.0.0.0", "--port", "4173"]
+WORKDIR /app
+EXPOSE 3000
+CMD ["bun", "run", "client-webserver:start"]

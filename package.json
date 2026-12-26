@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "typecheck": "bun check",
+    "client:build": "bun run --filter \"@palm-point/client\" build",
+    "client-webserver:build": "bun run --filter \"@palm-point/client-webserver\" build",
+    "client-webserver:start": "NODE_ENV=production bun build/index.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "bun run --filter '*' lint",
     "lint:fix": "bun run --filter '*' lint -- --fix",
-    "start:client": "NODE_ENV=production bun build/index.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
