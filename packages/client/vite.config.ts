@@ -11,7 +11,7 @@ const wasm = ("default" in wasmModule
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), wasm()],
-  build: { target: "esnext" },
+  build: { target: "esnext", outDir: "../../build/static" },
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "./src"),

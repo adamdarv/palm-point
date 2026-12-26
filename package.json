@@ -8,6 +8,7 @@
     "format:check": "prettier --check .",
     "lint": "bun run --filter '*' lint",
     "lint:fix": "bun run --filter '*' lint -- --fix",
+    "start:client": "NODE_ENV=production bun build/index.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
