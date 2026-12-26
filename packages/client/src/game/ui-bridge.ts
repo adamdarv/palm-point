@@ -1,4 +1,5 @@
 import { EventHandler } from "@palm-point/core";
+import type { menus } from "../hooks/use-menu";
 
 export interface LoadingState {
   loaded: number;
@@ -6,6 +7,8 @@ export interface LoadingState {
   text: string;
   assetDownloadFraction: number;
 }
+
+export type MenuState = keyof typeof menus;
 
 let loading: LoadingState = {
   loaded: 0,
@@ -19,4 +22,13 @@ export const getLoadingState = () => loading;
 export function setLoadingState(newLoading: LoadingState) {
   loading = newLoading;
   onLoadingStateChange.fire(newLoading);
+}
+
+let menu: MenuState = "loading";
+
+export const onMenuStateChange = new EventHandler<MenuState>();
+export const getMenuState = () => menu;
+export function setMenuState(newMenu: MenuState) {
+  menu = newMenu;
+  onMenuStateChange.fire(newMenu);
 }

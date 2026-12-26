@@ -19,7 +19,7 @@ import {
   type TerrainSlice,
 } from "./terrain";
 import { cameraSystem } from "./systems/camera";
-import { setLoadingState } from "./ui-bridge";
+import { setLoadingState, setMenuState } from "./ui-bridge";
 
 // Execution order is explicit: this list is the frame.
 const systems: System[] = [
@@ -132,6 +132,8 @@ export async function startGame(canvas: HTMLCanvasElement) {
     assetDownloadFraction: 1,
     text: "Loaded!",
   });
+
+  setMenuState("main-menu");
 
   return state;
 }
