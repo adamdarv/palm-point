@@ -1,4 +1,10 @@
-import { decode } from "fast-png";
+import {
+  read,
+  KHR_SUPERCOMPRESSION_NONE,
+  KHR_SUPERCOMPRESSION_ZSTD,
+  VK_FORMAT_R16_UNORM,
+} from "ktx-parse";
+import { decompress } from "fzstd";
 import * as THREE from "three";
 import { RAPIER } from "./state";
 import type { World } from "@dimforge/rapier3d";
@@ -30,21 +36,38 @@ export interface TerrainSlice {
   heightAdjust: Float32Array;
 }
 
+// Command for generating heightmap from PNG: ktx create --format R16_UNORM --assign-tf linear --zstd 19 terrain.png terrain.ktx2
+// The command above is important since it ensures that compression is lossless, preserving the exact height values.
 export async function loadHeightmap(blob: Blob): Promise<Heightmap> {
-  const buffer = await blob.arrayBuffer();
-  const png = decode(new Uint8Array(buffer));
-  if (png.channels !== 1) {
-    throw new Error("Terrain heightmap must be a grayscale PNG");
+  const ktx = read(new Uint8Array(await blob.arrayBuffer()));
+  if (ktx.vkFormat !== VK_FORMAT_R16_UNORM) {
+    throw new Error(
+      "Terrain heightmap must be a single-channel R16_UNORM KTX2",
+    );
   }
 
-  const max = (1 << png.depth) - 1;
-  const data = new Float32Array(png.width * png.height);
+  let level: Uint8Array = ktx.levels[0]!.levelData;
+  if (ktx.supercompressionScheme === KHR_SUPERCOMPRESSION_ZSTD) {
+    level = decompress(level);
+  } else if (ktx.supercompressionScheme !== KHR_SUPERCOMPRESSION_NONE) {
+    throw new Error("Unsupported KTX2 supercompression scheme");
+  }
 
+  const { pixelWidth: width, pixelHeight: height } = ktx;
+  if (level.byteLength !== width * height * 2) {
+    throw new Error("Terrain heightmap data has an unexpected size");
+  }
+
+  // Copy so the Uint16Array is aligned regardless of the source offset
+  const samples = new Uint16Array(
+    level.buffer.slice(level.byteOffset, level.byteOffset + level.byteLength),
+  );
+  const data = new Float32Array(width * height);
   for (let i = 0; i < data.length; i++) {
-    data[i] = (png.data[i]! / max) * TERRAIN_MAX_HEIGHT;
+    data[i] = (samples[i]! / 65535) * TERRAIN_MAX_HEIGHT;
   }
 
-  return { width: png.width, height: png.height, data };
+  return { width, height, data };
 }
 
 export function createTerrainCollider(

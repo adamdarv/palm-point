@@ -34,6 +34,11 @@ export async function getAsset(url: string) {
   return blob;
 }
 
+export const gameAssets = [
+  "/game/assets/img/icon/sun-high.webp",
+  "/game/assets/img/texture/terrain.ktx2",
+];
+
 export async function prefetchAssets(
   urls: string[],
   onProgress: (fraction: number) => void,

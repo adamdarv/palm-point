@@ -9,7 +9,7 @@ import {
 } from "./systems/debug";
 import { physicsSystem } from "./systems/physics";
 import { renderSystem } from "./systems/render";
-import { getAsset, prefetchAssets } from "./assets";
+import { getAsset } from "./assets";
 import { syncTransformsSystem } from "./systems/sync-transforms";
 import { terrainSystem } from "./systems/terrain";
 import {
@@ -19,7 +19,7 @@ import {
   type TerrainSlice,
 } from "./terrain";
 import { cameraSystem } from "./systems/camera";
-import { setLoadingState, setMenuState } from "./ui-bridge";
+import { getLoadingState, setLoadingState, setMenuState } from "./ui-bridge";
 
 // Execution order is explicit: this list is the frame.
 const systems: System[] = [
@@ -40,7 +40,7 @@ interface LoadingStep {
 
 const loadTerrain: LoadingStep = {
   run: async (state) => {
-    const blob = await getAsset("/game/assets/img/texture/terrain.png");
+    const blob = await getAsset("/game/assets/img/texture/terrain.ktx2");
 
     if (!blob) throw new Error("Can't load terrain heightmap");
 
@@ -92,29 +92,18 @@ const loadingSteps: LoadingStep[] = [
   loadAnimationLoop,
 ];
 
-const assets = [
-  "/game/assets/img/icon/sun-high.png",
-  "/game/assets/img/texture/terrain.png",
-];
-
-export async function startGame(canvas: HTMLCanvasElement) {
+export async function startGame(
+  canvas: HTMLCanvasElement,
+  assetsReady: Promise<void>,
+) {
   const state = createGameState(canvas);
 
   setLoadingState({
-    loaded: 0,
+    ...getLoadingState(),
     total: loadingSteps.length,
-    text: "Loading game...",
-    assetDownloadFraction: 0,
   });
 
-  await prefetchAssets(assets, (fraction) => {
-    setLoadingState({
-      loaded: 0,
-      total: loadingSteps.length,
-      text: "Loading game...",
-      assetDownloadFraction: fraction,
-    });
-  });
+  await assetsReady;
 
   for (let i = 0; i < loadingSteps.length; i++) {
     setLoadingState({

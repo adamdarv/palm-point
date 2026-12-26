@@ -15,7 +15,7 @@ function createSunHelper(state: GameState) {
 
   const textureLoader = new THREE.TextureLoader();
   const iconTexture = textureLoader.load(
-    "/game/assets/img/icon/sun-high.png",
+    "/game/assets/img/icon/sun-high.webp",
     (texture) => {
       // Optional: Automatically match the sprite's aspect ratio to your image dimensions
       const aspect = texture.image.width / texture.image.height;

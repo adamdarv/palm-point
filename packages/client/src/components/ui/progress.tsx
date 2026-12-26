@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import loadingStripe from "../../assets/loading_stripe.png";
+import loadingStripe from "../../assets/loading_stripe.webp";
 import styles from "./progress.module.css";
 
 export function Progress({
