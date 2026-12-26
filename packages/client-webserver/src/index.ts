@@ -3,6 +3,7 @@ import { serveStatic } from "@hono/bun";
 import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { compress } from "hono/compress";
+import { defineMiddleware } from "hono/handler";
 
 const bundledDir = resolve(import.meta.dir, "static");
 const staticDir = existsSync(bundledDir)
@@ -11,7 +12,18 @@ const staticDir = existsSync(bundledDir)
 
 const root = relative(process.cwd(), staticDir) || ".";
 
+const ALLOWED_HOSTS = new Set(["localhost:3000", "palmpoint.adamdarvill.com"]);
+
+const allowHosts = defineMiddleware(async (c, next) => {
+  const host = c.req.header("host");
+  if (!host || !ALLOWED_HOSTS.has(host)) {
+    return c.text("Invalid Host header", 400);
+  }
+  await next();
+});
+
 const app = new Hono();
+app.use("*", allowHosts);
 app.use("*", compress());
 app.get("/", serveStatic({ root, path: "index.html" }));
 app.use("/*", async (c, next) => {
