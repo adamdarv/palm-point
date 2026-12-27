@@ -12,7 +12,15 @@ const staticDir = existsSync(bundledDir)
 
 const root = relative(process.cwd(), staticDir) || ".";
 
-const ALLOWED_HOSTS = new Set(["localhost:3000", "palmpoint.adamdarvill.com"]);
+const ALLOWED_HOSTS = new Set(["localhost:3000", "127.0.0.1:3000"]);
+
+const extraAllowedHost = process.env.HOST;
+
+if (extraAllowedHost) {
+  ALLOWED_HOSTS.add(extraAllowedHost);
+}
+
+console.log("Allowed hosts:", Array.from(ALLOWED_HOSTS));
 
 const allowHosts = defineMiddleware(async (c, next) => {
   const host = c.req.header("host");
