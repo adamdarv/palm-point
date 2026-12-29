@@ -15,7 +15,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@dimforge/rapier3d": "^0.21.0",
-    "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans": "^6.0.0",
     "@palm-point/core": "workspace:*",
     "@tabler/icons-react": "^3.61.0",
     "@tailwindcss/vite": "^4",
